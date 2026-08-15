@@ -711,8 +711,8 @@ function useRevealScroll(itemsRef, ctaRef, count, stagger){
     const timers = [];
     /* 第一格不捲:頁面本來就停在最上面,捲了反而是多餘的跳動 */
     for (let i=1; i<count; i++)
-      timers.push(setTimeout(()=>go(itemsRef.current[i]), (i*stagger + 0.3)*1000));
-    timers.push(setTimeout(()=>go(ctaRef.current), (count*stagger + 0.7)*1000));
+      timers.push(setTimeout(()=>go(itemsRef.current[i]), (i*stagger + 0.2)*1000));
+    timers.push(setTimeout(()=>go(ctaRef.current), (count*stagger + 0.5)*1000));
 
     /* 使用者自己動滾輪或滑螢幕時就交還控制權,不要跟他搶 */
     const surrender = ()=>{ stopped = true; clearInterval(tween); timers.forEach(clearTimeout); };
@@ -904,9 +904,9 @@ function ComicScreen({g}){
     {k:"c3", img:"comic3", badge:"bg-mango",  note:"情緒炸彈爆炸了"},
     {k:"c4", img:"comic4", badge:"bg-teal",   note:"學習拆解情緒炸彈"},
   ];
-  /* 一格停 1.5 秒再往下,接近正常閱讀速度(扣掉 0.3 秒的捲動延遲,
-     每格實際停留約 1.2 秒)。想快轉就自己滑滾輪,自動捲動會立刻交還控制權。 */
-  const STAGGER=1.5;
+  /* 一格停 1.1 秒再往下(扣掉 0.2 秒的捲動延遲,每格實際停留約 0.9 秒)。
+     想快轉就自己滑滾輪,自動捲動會立刻交還控制權。 */
+  const STAGGER=1.1;
   const cells=useRef([]); const cta=useRef(null);
   useRevealScroll(cells, cta, panels.length, STAGGER);
   return (
@@ -943,7 +943,7 @@ function ComicScreen({g}){
 
 /* ─── 3. 任務頁 ─── */
 function MissionScreen({g}){
-  const M_STAGGER=1.4;
+  const M_STAGGER=1.0;
   const cells=useRef([]); const cta=useRef(null);
   useRevealScroll(cells, cta, 2, M_STAGGER);
   return (
