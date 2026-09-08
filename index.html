@@ -738,6 +738,17 @@ function Illo({src, alt, className="", imgClassName="", tone="bg-sand", children
   );
 }
 
+/* 作者署名:透明淺字,不擋點擊。放在起始頁與結尾頁的右下角
+   (中間的關卡頁右下角是「下一步」按鈕的位置,擺這裡會疊到) */
+function Credit({className=""}){
+  return (
+    <div className={"pointer-events-none select-none text-right text-[11px] font-bold leading-[1.6] text-ink/30 "+className}>
+      created by : 14244402<br/>
+      University of Manchester, MA International Education
+    </div>
+  );
+}
+
 /* 語言切換:三格一體的分段控制,比三顆獨立藥丸乾淨 */
 function LangSwitch({g, size="sm"}){
   const langs=[["zy","注音"],["zh","中文"],["en","EN"]];
@@ -891,6 +902,8 @@ function StartScreen({g}){
         </button>
         <MousePointer2 size={32} className="pointer-events-none absolute -bottom-5 -right-6 rotate-[-8deg] text-ink" fill="#FDAB3C"/>
       </div>
+
+      <Credit className="absolute bottom-4 right-4"/>
     </div>
   );
 }
@@ -1297,6 +1310,8 @@ function EndScreen({g}){
           <RotateCcw size={22}/><RubyText g={g} k="again"/>
         </button>
       </div>
+
+      <Credit className="pb-8 pr-1"/>
     </div>
   );
 }
