@@ -18,3 +18,7 @@ defuser-img/_舊圖備份/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# 建置產出檔(每次重跑會重新產生,不需要進版本控制)
+build/compiled.js
+build/fonts.css
