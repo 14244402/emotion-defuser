@@ -47,16 +47,20 @@ tailwind.config = {
   p, h1, h2, h3 { text-wrap: pretty; }
   h1, h2, h3 { text-wrap: balance; }
 
-  /* 注音 ruby:台式直式注音,在字的右側(保留 <ruby><rt> 結構,以 CSS 直排呈現) */
-  ruby { display: inline-flex; flex-direction: row; align-items: center; vertical-align: bottom; line-height: 1.2; }
-  rt   {
-    display: inline-block;
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    font-size: 0.32em; line-height: 1.06; letter-spacing: 0;
-    opacity: .85; font-weight: 700;
-    margin-left: 0.1em; margin-right: 0.02em; max-height: 3.2em;
+  /* 注音 ruby:台式直式注音(教育部標準)
+     - 符號直排在字的右側,以字為中心上下置中
+     - 聲調 ˊˇˋ 標在最後一個符號的右上方;輕聲 ˙ 在第一個符號正上方;一聲不標
+     - 字級為字的 46%,下限 10px,小字的注音也看得清楚 */
+  ruby { display: inline-flex; align-items: center; vertical-align: baseline; line-height: 1; }
+  rt.zy {
+    display: inline-flex; align-items: flex-end;
+    font-size: max(.46em, 10px); line-height: 1; letter-spacing: 0; font-weight: 700;
+    margin-left: .1em; margin-right: .06em;
   }
+  .zy-col  { display: flex; flex-direction: column; align-items: center; }
+  .zy-sym  { display: block; line-height: .92; }
+  .zy-neu  { display: block; line-height: .4; }
+  .zy-tone { display: block; line-height: 1; font-size: .9em; margin-left: -.02em; transform: translateY(-.5em); }
   /* 注音模式下段落行高要更鬆,否則直排注音會擠到上一行 */
   .zy-mode p, .zy-mode h1, .zy-mode h2, .zy-mode h3, .zy-mode .lead { line-height: 1.95; }
 
@@ -611,13 +615,31 @@ const T = {
   cap:  "text-sm font-bold leading-[1.7] text-ink/55",
 };
 
+/* 注音:把 "ㄒㄧㄢˋ" / "˙ㄉㄜ" 拆成 直排符號 + 右上聲調 / 上方輕聲 */
+const ZY_TONES = "ˊˇˋ";
+function ZhuyinRt({z, className=""}){
+  const neutral = z.includes("˙");
+  const tone = ZY_TONES.includes(z[z.length-1]) ? z[z.length-1] : "";
+  const syms = [...z].filter(ch => !ZY_TONES.includes(ch) && ch!=="˙" && ch!=="ˉ");
+  return (
+    <rt className={"zy "+className}>
+      <span className="zy-col">
+        {neutral && <span className="zy-neu">˙</span>}
+        {syms.map((s,i)=><span key={i} className="zy-sym">{s}</span>)}
+      </span>
+      {tone && <span className="zy-tone">{tone}</span>}
+    </rt>
+  );
+}
+
 /* 注音/中文/英文 文字渲染:r.mode==="ruby" → <ruby>字<rt>注音</rt></ruby> */
 function RubyText({g, k, pair, rt}){
   const r = g.render(pair || k);
   if (r.mode === "plain") return <>{r.text}</>;
-  return <>{r.units.map((u,i)=> u.z
-    ? <ruby key={i}>{u.c}<rt className={rt}>{u.z}</rt></ruby>
-    : <span key={i}>{u.c}</span>)}</>;
+  /* 包一層 span:放在有 gap 的 flex 按鈕裡時,字與字之間才不會被撐開 */
+  return <span>{r.units.map((u,i)=> u.z
+    ? <ruby key={i}>{u.c}<ZhuyinRt z={u.z} className={rt}/></ruby>
+    : <span key={i}>{u.c}</span>)}</span>;
 }
 
 /* 可點擊發音的文字(點一下播放語音) */
@@ -1253,7 +1275,7 @@ function EndScreen({g}){
                 style={{animationDelay:(i*END_STAGGER)+"s"}}>
                 <div className="relative">
                   <Heart size={132} strokeWidth={1.4} className="text-black drop-shadow-[5px_5px_0px_rgba(0,0,0,.5)]" fill="#F56B25"/>
-                  <span className="absolute inset-0 flex items-center justify-center pb-2 text-xl font-black leading-[1.4] text-white">
+                  <span className={"absolute inset-0 flex items-center justify-center pb-2 font-black leading-[1.4] text-white "+(g.lang==="zy"?"text-lg":"text-xl")}>
                     <RubyText g={g} k="endHeart" rt="text-white"/>
                   </span>
                 </div>
