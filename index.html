@@ -61,6 +61,14 @@ tailwind.config = {
   .zy-sym  { display: block; line-height: .92; }
   .zy-neu  { display: block; line-height: .4; }
   .zy-tone { display: block; line-height: 1; font-size: .9em; margin-left: -.02em; transform: translateY(-.5em); }
+
+  /* 結尾同學泡泡的螢光筆標記:情緒=粉紅(blush)、行動=黃(lemon),都取自 Retro Pop 色票 */
+  .hl-emo, .hl-act {
+    font-weight: 900; border-radius: .35em; padding: .04em .18em;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .hl-emo { background: rgba(250,158,183,.82); }
+  .hl-act { background: rgba(248,244,123,.95); }
   /* 注音模式下段落行高要更鬆,否則直排注音會擠到上一行 */
   .zy-mode p, .zy-mode h1, .zy-mode h2, .zy-mode h3, .zy-mode .lead { line-height: 1.95; }
 
@@ -633,21 +641,53 @@ function ZhuyinRt({z, className=""}){
 }
 
 /* 注音/中文/英文 文字渲染:r.mode==="ruby" → <ruby>字<rt>注音</rt></ruby> */
-function RubyText({g, k, pair, rt}){
+/* marks:[[起, 迄, className], ...] 以「純文字」(不含注音)的位置標出要上色的區段 */
+function RubyText({g, k, pair, rt, marks}){
   const r = g.render(pair || k);
-  if (r.mode === "plain") return <>{r.text}</>;
-  /* 包一層 span:放在有 gap 的 flex 按鈕裡時,字與字之間才不會被撐開 */
-  return <span>{r.units.map((u,i)=> u.z
+  const unit = (u,i)=> u.z
     ? <ruby key={i}>{u.c}<ZhuyinRt z={u.z} className={rt}/></ruby>
-    : <span key={i}>{u.c}</span>)}</span>;
+    : <span key={i}>{u.c}</span>;
+  if (!marks || !marks.length){
+    if (r.mode === "plain") return <>{r.text}</>;
+    /* 包一層 span:放在有 gap 的 flex 按鈕裡時,字與字之間才不會被撐開 */
+    return <span>{r.units.map(unit)}</span>;
+  }
+  /* 依 marks 切成「一般/上色」交替的幾段 */
+  const len = r.mode==="plain" ? r.text.length : r.units.reduce((n,u)=>n+u.c.length, 0);
+  const pieces = []; let pos = 0;
+  marks.forEach(([a,b,cls])=>{ if(a>pos) pieces.push([pos,a,""]); pieces.push([a,b,cls]); pos=b; });
+  if (pos < len) pieces.push([pos,len,""]);
+  if (r.mode === "plain")
+    return <>{pieces.map(([a,b,cls],i)=><span key={i} className={cls}>{r.text.slice(a,b)}</span>)}</>;
+  let p = 0; const at = r.units.map(u=>{ const s=p; p+=u.c.length; return s; });
+  return <span>{pieces.map(([a,b,cls],i)=>(
+    <span key={i} className={cls}>{r.units.map((u,j)=> at[j]>=a && at[j]<b ? unit(u,j) : null)}</span>
+  ))}</span>;
+}
+
+/* 結尾同學泡泡:找出「情緒」與「行動」兩段的位置(句型固定,中英各一套) */
+function bubbleMarks(s, lang){
+  let emo, act;
+  if (lang === "en"){
+    const e = s.indexOf("feel "), a = s.indexOf("so I'd ");
+    if (e < 0 || a < 0) return [];
+    let ae = s.length; while (ae > a+7 && /[.!]/.test(s[ae-1])) ae--;
+    emo = [e+5, s.indexOf(".", e)]; act = [a+7, ae];
+  } else {
+    const e = s.indexOf("覺得"), a = s.indexOf("所以我會");
+    if (e < 0 || a < 0) return [];
+    emo = [e+2, s.indexOf("。", e)]; act = [a+4, s.lastIndexOf("。")];
+  }
+  if (!(emo[1] > emo[0] && act[1] > act[0] && act[0] >= emo[1])) return [];
+  return [[...emo, "hl-emo"], [...act, "hl-act"]];
 }
 
 /* 可點擊發音的文字(點一下播放語音) */
-function Speakable({g, k, pair, className=""}){
+function Speakable({g, k, pair, className="", marks}){
   return (
     <span className={"group cursor-pointer select-none "+className}
       title="點一下播放語音" onClick={()=>g.say(pair || k)}>
-      <RubyText g={g} k={k} pair={pair}/>
+      <RubyText g={g} k={k} pair={pair} marks={marks}/>
       <Volume2 className="inline-block ml-1 w-[0.8em] h-[0.8em] opacity-0 group-hover:opacity-60 transition-opacity"/>
     </span>
   );
@@ -1262,7 +1302,7 @@ function RespScreen({g}){
 }
 
 /* ─── 9. 結尾:黑板八泡泡 + 同理心愛心 ─── */
-const END_STAGGER = 0.32; /* 原本 0.5s×9 要等 4.5 秒才看得到按鈕,收緊節奏 */
+const END_STAGGER = 0.8; /* 使用者希望泡泡一個一個慢慢出來(原 0.32) */
 function EndScreen({g}){
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6">
@@ -1271,7 +1311,7 @@ function EndScreen({g}){
         <div className="grid items-start gap-4 md:grid-cols-3">
           {END_ORDER.map((k,i)=>{
             if(k==="HEART") return (
-              <div key={k} className="flex flex-col items-center justify-center gap-1 self-center py-2 animate-[popIn_.5s_both]"
+              <div key={k} className="flex flex-col items-center justify-center gap-1 self-center py-2 animate-[popIn_.7s_both]"
                 style={{animationDelay:(i*END_STAGGER)+"s"}}>
                 <div className="relative">
                   <Heart size={132} strokeWidth={1.4} className="text-black drop-shadow-[5px_5px_0px_rgba(0,0,0,.5)]" fill="#F56B25"/>
@@ -1283,10 +1323,10 @@ function EndScreen({g}){
               </div>
             );
             return (
-              <div key={k} className={"rounded-xl bg-[#EDF6EE] p-4 animate-[popIn_.45s_both] "+L3}
+              <div key={k} className={"rounded-xl bg-[#EDF6EE] p-4 animate-[popIn_.7s_both] "+L3}
                 style={{animationDelay:(i*END_STAGGER)+"s"}}>
                 <p className="text-[15px] font-bold leading-[1.85]">
-                  <Speakable g={g} k={k}/>
+                  <Speakable g={g} k={k} marks={bubbleMarks(g.text(k), g.lang)}/>
                 </p>
               </div>
             );
